@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Musoricho POS</title>
+<meta name="claude:search" content="Musoricho is a point-of-sale and business management app for a retail or café business. Staff ring up sales in KES with M-Pesa, cash, card or credit, manage products, stock, expenses and customers, and print ESC/POS receipts over Bluetooth or USB. Similar to a small-business POS."/>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f4f5f2;--card:#fff;--tx:#1d2420;--mu:#68716b;--g:#1f7a4d;--gl:#e3f3ea;--bd:#e1e4df;--r:#b3402f;--rl:#fbe7e3;--y:#fff3d6;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#121513;--card:#1c211e;--tx:#e8ece9;--mu:#9aa49d;--g:#4cc38a;--gl:#1d3328;--bd:#2d3430;--r:#ef8576;--rl:#3a1f1b;--y:#3b3217;color-scheme:dark}}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,Segoe UI,Roboto,sans-serif}
+header{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:10px 16px;background:var(--card);border-bottom:1px solid var(--bd);position:sticky;top:env(safe-area-inset-top,0px);z-index:5}
+h1{font-size:18px;margin:0;color:var(--g)}h2{margin:0 0 12px;font-size:20px}h3{margin:0 0 8px;font-size:15px}
+nav{display:flex;gap:6px;overflow-x:auto;padding:8px 16px;background:var(--card);border-bottom:1px solid var(--bd)}
+nav button{white-space:nowrap;border:0;background:none;padding:8px 12px;border-radius:999px;color:var(--mu);cursor:pointer;font:inherit}
+nav button.on{background:var(--gl);color:var(--g);font-weight:600}
+main{padding:16px;max-width:1200px;margin:auto}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px;margin-bottom:14px}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.stat b{display:block;font-size:22px}.stat span{color:var(--mu);font-size:13px}
+.two{display:grid;gap:14px;grid-template-columns:1.6fr 1fr}@media(max-width:800px){.two{grid-template-columns:1fr}}
+input,select,textarea{font:inherit;padding:8px 10px;border:1px solid var(--bd);border-radius:8px;background:var(--card);color:var(--tx);max-width:100%}
+button.b{font:inherit;padding:8px 14px;border-radius:8px;border:1px solid var(--g);background:var(--g);color:#fff;cursor:pointer}
+button.s{background:var(--card);color:var(--g)}button.d{background:var(--r);border-color:var(--r)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px}
+.tw{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:8px;border-bottom:1px solid var(--bd);white-space:nowrap}th{color:var(--mu);font-weight:600}
+.tag{padding:2px 8px;border-radius:999px;font-size:12px;background:var(--gl);color:var(--g)}.tag.r{background:var(--rl);color:var(--r)}.tag.y{background:var(--y)}
+.pg{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}
+.pc{border:1px solid var(--bd);border-radius:10px;padding:10px;cursor:pointer;background:var(--card);text-align:left;color:var(--tx);font:inherit}.pc:hover{border-color:var(--g)}
+.bar{display:flex;align-items:flex-end;gap:8px;height:110px}.bar div{flex:1;background:var(--g);border-radius:4px 4px 0 0;min-height:2px;position:relative}.bar small{position:absolute;bottom:-18px;left:0;right:0;text-align:center;color:var(--mu);font-size:11px}
+pre.rc{background:#fff;color:#111;padding:12px;border-radius:8px;font:12px/1.3 ui-monospace,monospace;overflow:auto;border:1px dashed #999}
+.note{font-size:13px;color:var(--mu)}.msg{padding:8px 12px;border-radius:8px;background:var(--y);margin-bottom:10px}
+.lg{display:block;margin:0 auto 8px;max-width:100%;max-height:90px;image-rendering:pixelated;background:#fff}
+@media print{header,nav,.np{display:none}}
+</style></head><body>
+<header><h1>Musoricho</h1><div class="row" style="margin:0"><select id="br" onchange="BR=this.value;go(V)"></select><span id="pst" class="tag y" onclick="go('settings')" style="cursor:pointer"></span></div></header>
+<nav id="nav"></nav><main id="m"></main>
+<script>
+const KEY='musoricho_v1',TZ='Africa/Nairobi',fmt=n=>'KES '+(+n||0).toLocaleString('en-KE',{maximumFractionDigits:2}),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const today=()=>new Date().toLocaleDateString('en-CA',{timeZone:TZ});
+const nowS=()=>new Date().toLocaleString('en-KE',{timeZone:TZ});
+const uid=p=>p+'-'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+function seed(){const P=[['Cappuccino','CAF-001','Drinks',60,220,1],['Espresso','CAF-002','Drinks',40,150,1],['Mandazi (3)','BAK-001','Bakery',25,80,0],['Chicken Samosa','BAK-002','Bakery',35,100,0],['Club Sandwich','FD-001','Food',180,450,1],['Mineral Water 500ml','BEV-001','Drinks',30,70,1],['Coffee Beans 250g','RET-001','Retail',420,850,1]];
+return{demo:true,branches:[{id:'b1',name:'Westlands',addr:'Westlands, Nairobi'},{id:'b2',name:'CBD',addr:'Moi Avenue, Nairobi'}],
+products:P.map((p,i)=>({id:'p'+i,name:p[0],sku:p[1],cat:p[2],buy:p[3],sell:p[4],tax:p[5],reorder:10,archived:0,stock:{b1:30+i*3,b2:i==6?4:20}})),
+customers:[{id:'c1',no:'CUS-001',name:'Acme Supplies Ltd',type:'Business',phone:'0712000111',email:'acct@acme.example',terms:'Net 30',limit:50000,bal:12500,status:'Active'},{id:'c2',no:'CUS-002',name:'Wanjiru Kamau',type:'Individual',phone:'0722333444',email:'',terms:'Due on receipt',limit:5000,bal:0,status:'Active'}],
+sales:[],expenses:[{id:'e1',date:today(),desc:'Milk supplier',amt:3200,cat:'Supplies',pay:'M-Pesa',br:'b1',ref:'QWE123',note:''}],moves:[],audit:[],imports:[],
+set:{name:'Musoricho',tax:16,paper:32,auto:false,till:'Paybill 000000 (configure)',ccy:'KES',tz:TZ,user:'Cashier 1'},rn:1000}}
+let D;try{D=JSON.parse(localStorage.getItem(KEY))}catch(e){}if(!D)D=seed();
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}};
+const log=(a)=>{D.audit.unshift({t:nowS(),u:D.set.user,a});D.audit=D.audit.slice(0,200)};
+let BR='all',V='dashboard',cart=[],cust='',CAT='All',Q='',last=null,PR={st:'none',name:'',type:'',w:null,msg:''};
+const bid=()=>BR=='all'?D.branches[0].id:BR,bname=i=>(D.branches.find(b=>b.id==i)||{}).name||'';
+const stk=(p,b)=>b=='all'?Object.values(p.stock).reduce((a,c)=>a+c,0):(p.stock[b]||0);
+const views={dashboard,sale,products,inventory,expenses,reports,customers,settings};
+function go(v){V=v;document.getElementById('nav').innerHTML=Object.keys(views).map(k=>`<button class="${k==V?'on':''}" onclick="go('${k}')">${k=='sale'?'New Sale':k[0].toUpperCase()+k.slice(1)}</button>`).join('');
+document.getElementById('br').innerHTML='<option value="all">All branches</option>'+D.branches.map(b=>`<option value="${b.id}" ${b.id==BR?'selected':''}>${esc(b.name)}</option>`).join('');
+const ps=document.getElementById('pst');ps.textContent=PR.st=='connected'?'🖨 '+PR.name:'🖨 No printer';ps.className='tag '+(PR.st=='connected'?'':'y');
+document.getElementById('m').innerHTML=(D.demo?'<div class="msg">Demo mode: sample data is loaded. <a href="#" onclick="clearDemo();return false">Clear sample data</a> to start with your own records.</div>':'')+views[V]();save()}
+function clearDemo(){if(!confirm('Remove all sample products, customers, sales and expenses?'))return;D.products=[];D.customers=[];D.sales=[];D.expenses=[];D.moves=[];D.demo=false;log('Cleared sample data');go(V)}
+const inBr=x=>BR=='all'||x.br==BR;
+function dash(){const f=document.getElementById('f1')?.value||today(),t=document.getElementById('f2')?.value||today();return[f,t]}
+function dashboard(){const[f,t]=dash(),s=D.sales.filter(x=>inBr(x)&&x.date>=f&&x.date<=t),rev=s.reduce((a,x)=>a+x.total,0),ex=D.expenses.filter(x=>inBr(x)&&x.date>=f&&x.date<=t).reduce((a,x)=>a+x.amt,0),cogs=s.reduce((a,x)=>a+x.cogs,0);
+const low=D.products.filter(p=>!p.archived&&stk(p,BR)<=p.reorder),od=D.customers.filter(c=>c.bal>0);
+const days=[...Array(7)].map((_,i)=>{const d=new Date(Date.now()-(6-i)*864e5).toLocaleDateString('en-CA',{timeZone:TZ});return[d.slice(5),D.sales.filter(x=>inBr(x)&&x.date==d).reduce((a,x)=>a+x.total,0)]}),mx=Math.max(1,...days.map(d=>d[1]));
+const bs={};s.forEach(x=>x.items.forEach(i=>bs[i.name]=(bs[i.name]||0)+i.q));
+return`<h2>Dashboard</h2><div class="row"><input type="date" id="f1" value="${f}" onchange="go(V)"><input type="date" id="f2" value="${t}" onchange="go(V)"></div>
+<div class="grid"><div class="card stat"><b>${fmt(rev)}</b><span>Sales</span></div><div class="card stat"><b>${s.length}</b><span>Transactions</span></div><div class="card stat"><b>${fmt(s.length?rev/s.length:0)}</b><span>Avg order</span></div><div class="card stat"><b>${fmt(ex)}</b><span>Expenses</span></div><div class="card stat"><b>${fmt(rev-cogs-ex)}</b><span>Net profit</span></div><div class="card stat"><b>${low.length}</b><span>Low stock</span></div><div class="card stat"><b>${fmt(od.reduce((a,c)=>a+c.bal,0))}</b><span>Customer balances</span></div></div>
+<div class="two"><div class="card"><h3>Sales, last 7 days</h3><div class="bar" style="margin-bottom:22px">${days.map(d=>`<div style="height:${d[1]/mx*100}%" title="${fmt(d[1])}"><small>${d[0]}</small></div>`).join('')}</div></div>
+<div class="card"><h3>Best sellers</h3>${Object.entries(bs).sort((a,b)=>b[1]-a[1]).slice(0,5).map(e=>`<div class="row">${esc(e[0])} <b>×${e[1]}</b></div>`).join('')||'<p class="note">No sales in range.</p>'}</div></div>
+<div class="two"><div class="card"><h3>Recent sales</h3><div class="tw"><table><tr><th>Receipt</th><th>Total</th><th>Method</th><th>Status</th></tr>${D.sales.filter(inBr).slice(0,6).map(x=>`<tr><td>${x.no}</td><td>${fmt(x.total)}</td><td>${x.method}</td><td><span class="tag ${x.due>0?'r':''}">${x.due>0?'Due '+fmt(x.due):'Paid'}</span></td></tr>`).join('')}</table></div></div>
+<div class="card"><h3>Stock alerts</h3>${low.map(p=>`<div class="row">${esc(p.name)} <span class="tag r">${stk(p,BR)} left</span></div>`).join('')||'<p class="note">All stocked.</p>'}<h3 style="margin-top:12px">Collections follow-up</h3>${od.map(c=>`<div class="row">${esc(c.name)} <span class="tag y">${fmt(c.bal)}</span></div>`).join('')||'<p class="note">None.</p>'}</div></div>`}
+/* POS */
+function sale(){const cats=['All',...new Set(D.products.filter(p=>!p.archived).map(p=>p.cat))],b=bid();
+const ps=D.products.filter(p=>!p.archived&&(CAT=='All'||p.cat==CAT)&&(p.name+p.sku).toLowerCase().includes(Q.toLowerCase()));
+return`<h2>New Sale <span class="note">· ${esc(bname(b))}</span></h2><div class="two"><div class="card"><div class="row"><input id="q" placeholder="Search name, SKU or barcode" value="${esc(Q)}" oninput="Q=this.value;go('sale');q.focus();q.setSelectionRange(99,99)"><select onchange="CAT=this.value;go('sale')">${cats.map(c=>`<option ${c==CAT?'selected':''}>${esc(c)}</option>`).join('')}</select></div>
+<div class="pg">${ps.map(p=>`<button class="pc" onclick="add('${p.id}')"><b>${esc(p.name)}</b><br>${fmt(p.sell)}<br><span class="note">${stk(p,b)} in stock</span></button>`).join('')||'<p class="note">No products.</p>'}</div></div>
+<div class="card" id="cart">${cartH()}</div></div>`}
+function calc(){const r=D.set.tax/100,dp=+(document.getElementById('dc')?.value||0);let sub=0,tax=0,cogs=0;
+cart.forEach(c=>{const p=D.products.find(x=>x.id==c.id),l=p.sell*c.q;sub+=l;cogs+=p.buy*c.q;if(p.tax)tax+=l*r*(1-dp/100)});
+const disc=sub*dp/100;return{sub,disc,tax,total:Math.round((sub-disc+tax)*100)/100,cogs}}
+function cartH(){const k=calc(),pm=document.getElementById('pm')?.value||'M-Pesa',pd=document.getElementById('pd');
+return`<h3>Cart</h3>${cart.map((c,i)=>{const p=D.products.find(x=>x.id==c.id);return`<div class="row">${esc(p.name)} <input type="number" min="1" value="${c.q}" style="width:64px" onchange="cart[${i}].q=Math.max(1,+this.value);rc()"><b>${fmt(p.sell*c.q)}</b><button class="b d" onclick="cart.splice(${i},1);rc()">×</button></div>`}).join('')||'<p class="note">Cart is empty.</p>'}
+<div class="row"><select id="cu" onchange="cust=this.value">${'<option value="">Walk-in customer</option>'+D.customers.filter(c=>c.status=='Active').map(c=>`<option value="${c.id}" ${c.id==cust?'selected':''}>${esc(c.name)}</option>`).join('')}</select></div>
+<div class="row">Discount % <input id="dc" type="number" min="0" max="100" value="${document.getElementById('dc')?.value||0}" style="width:70px" onchange="rc()"></div>
+<div class="row"><select id="pm" onchange="rc()">${['M-Pesa','Cash','Card','Credit'].map(m=>`<option ${m==pm?'selected':''}>${m}</option>`).join('')}</select> Paid <input id="pd" type="number" min="0" value="${pm=='Credit'?0:(pd&&pd.dataset.k==k.total?pd.value:k.total)}" data-k="${k.total}" style="width:110px" oninput="bal()"></div>
+<div class="row"><input id="ref" placeholder="M-Pesa code / card ref"></div>
+<p>Subtotal ${fmt(k.sub)}<br>Discount −${fmt(k.disc)}<br>VAT (${D.set.tax}%) ${fmt(k.tax)}<br><b style="font-size:18px">Total ${fmt(k.total)}</b><br><span id="bl">Balance due ${fmt(k.total-(+(pd?pd.value:k.total)))}</span></p>
+<button class="b" onclick="checkout()" ${cart.length?'':'disabled'}>Checkout</button>`}
+const rc=()=>{document.getElementById('cart').innerHTML=cartH()};
+const bal=()=>{document.getElementById('bl').textContent='Balance due '+fmt(calc().total-(+pd.value))};
+function add(id){const p=D.products.find(x=>x.id==id),c=cart.find(x=>x.id==id),b=bid();if((c?c.q:0)+1>stk(p,b)&&!confirm(p.name+' is out of stock at this branch. Sell anyway?'))return;c?c.q++:cart.push({id,q:1});rc()}
+function checkout(){const k=calc(),m=pm.value,paid=Math.min(+pd.value||0,k.total),due=Math.round((k.total-paid)*100)/100,b=bid(),c=D.customers.find(x=>x.id==cust);
+if(m!='Credit'&&m!='Cash'&&!ref.value.trim()){alert('Enter the '+m+' reference.');return}
+if(ref.value&&D.sales.some(s=>s.ref&&s.ref==ref.value.trim())){alert('That payment reference was already used.');return}
+if(due>0){if(!c){alert('Select a customer for credit or partial payment.');return}if(c.status!='Active'){alert('Customer account is not active.');return}if(c.bal+due>c.limit){alert('Credit limit exceeded. Available credit: '+fmt(c.limit-c.bal));return}}
+const s={id:uid('s'),no:'RC-'+(++D.rn),date:today(),time:nowS(),br:b,cashier:D.set.user,cust:c?c.id:'',custName:c?c.name:'Walk-in',method:m,ref:ref.value.trim(),items:cart.map(x=>{const p=D.products.find(y=>y.id==x.id);p.stock[b]=(p.stock[b]||0)-x.q;D.moves.unshift({t:nowS(),p:p.name,br:b,q:-x.q,type:'Sale',why:'',u:D.set.user});return{name:p.name,q:x.q,price:p.sell,buy:p.buy}}),sub:k.sub,disc:k.disc,tax:k.tax,total:k.total,cogs:k.cogs,paid,due};
+if(c&&due>0){c.bal+=due;log('Credit sale '+s.no+' to '+c.name+' '+fmt(due))}D.sales.unshift(s);log('Sale '+s.no+' '+fmt(k.total));cart=[];cust='';last=s;save();showRc(s)}
+function recText(s,w){const L=w||D.set.paper,br=D.branches.find(b=>b.id==s.br),ln=(a,b)=>a+' '.repeat(Math.max(1,L-a.length-b.length))+b,c=t=>' '.repeat(Math.max(0,(L-t.length)>>1))+t;
+return[c(D.set.name),c(br.name),c(br.addr||''),...(br.phone?[c('Tel: '+br.phone)]:[]),'-'.repeat(L),s.no+'  '+s.time,'Cashier: '+s.cashier,'Customer: '+s.custName,'-'.repeat(L),...s.items.map(i=>ln(i.q+' x '+i.name.slice(0,L-16),(i.price*i.q).toFixed(2))),'-'.repeat(L),ln('Subtotal',s.sub.toFixed(2)),ln('Discount','-'+s.disc.toFixed(2)),ln('VAT',s.tax.toFixed(2)),ln('TOTAL',s.total.toFixed(2)),ln('Paid ('+s.method+')',s.paid.toFixed(2)),ln('Balance due',s.due.toFixed(2)),s.ref?'Ref: '+s.ref:'','','',c('Thank you!'),'',''].join('\n')}
+function showRc(s){document.getElementById('m').innerHTML=`<h2>Sale complete</h2><div class="card"><p><span class="tag">${s.no}</span> ${fmt(s.total)} · ${s.due>0?'Balance due '+fmt(s.due):'Paid in full'}</p>${logoImg(s.br)}<pre class="rc">${esc(recText(s))}</pre><div class="row np"><button class="b" onclick="printRc(last)">Print receipt</button><button class="b s" onclick="window.print()">Browser print</button><button class="b s" onclick="go('sale')">Finish</button></div><p id="pm2" class="note">${PR.st=='connected'?'':'No printer connected. Connect one in Settings.'}</p></div>`;if(D.set.auto&&PR.st=='connected')printRc(s)}
+/* printer: nothing is reported as printed unless the write promise resolves */
+const enc=t=>new TextEncoder().encode(t.replace(/[^\x20-\x7E\n]/g,'?')),cut=[0x1D,0x56,0x00],init=[0x1B,0x40];
+const note=t=>{const e=document.getElementById('pm2')||document.getElementById('pmsg');if(e)e.textContent=t;PR.msg=t};
+async function sendBytes(b){if(PR.st!='connected')throw Error('Printer not connected');
+if(PR.type=='Bluetooth'){for(let i=0;i<b.length;i+=100)await PR.w.writeValueWithoutResponse?PR.w.writeValueWithoutResponse(b.slice(i,i+100)):PR.w.writeValue(b.slice(i,i+100));}
+else await PR.dev.transferOut(PR.ep,b)}
+async function printRc(s){try{const lg=await logoBytes(s.br);await sendBytes(new Uint8Array([...init,...lg,...enc(recText(s)),...cut]));note('Printer accepted the data for '+s.no+'. Check the paper; basic printers cannot confirm the physical print.');log('Receipt sent to printer '+s.no)}catch(e){PR.st='error';note('Print failed: '+e.message+'. Reconnect the printer and try again, or use Browser print.');go(V===undefined?'sale':'settings')}}
+async function testPrint(){try{await sendBytes(new Uint8Array([...init,...enc('MUSORICHO\nTest print OK\n'+nowS()+'\n'+'-'.repeat(D.set.paper)+'\n\n\n'),...cut]));note('Test data accepted by printer.')}catch(e){note('Test failed: '+e.message)}}
+async function btConnect(){if(!navigator.bluetooth){note('Web Bluetooth is not available. Use Chrome or Edge on Android, Windows, macOS or ChromeOS over HTTPS, outside an embedded frame. iOS browsers do not support it; use a native print bridge.');return}
+try{const d=await navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:['000018f0-0000-1000-8000-00805f9b34fb','0000ff00-0000-1000-8000-00805f9b34fb','e7810a71-73ae-499d-8c15-faa9aef0c3f2','49535343-fe7d-4ae5-8fa9-9fafd205e455']});
+const g=await d.gatt.connect();let ch=null;for(const sv of await g.getPrimaryServices()){for(const c of await sv.getCharacteristics()){if(c.properties.write||c.properties.writeWithoutResponse){ch=c;break}}if(ch)break}
+if(!ch)throw Error('No writable printer characteristic found. This device may use Bluetooth Classic (SPP), which browsers cannot use.');
+PR={st:'connected',name:d.name||'Bluetooth printer',type:'Bluetooth',w:ch,msg:''};d.addEventListener('gattserverdisconnected',()=>{PR.st='disconnected';PR.msg='Printer disconnected. Reconnect to print.';go(V)});go('settings')}catch(e){PR.st='error';note('Bluetooth: '+e.message)}}
+async function usbConnect(){if(!navigator.usb){note('WebUSB is not available. Use Chrome or Edge over HTTPS on desktop or Android. On Windows the printer may need the WinUSB driver (e.g. via Zadig); otherwise use a native print bridge.');return}
+try{const d=await navigator.usb.requestDevice({filters:[]});await d.open();if(!d.configuration)await d.selectConfiguration(1);let ep=null,ifn=null;
+for(const i of d.configuration.interfaces)for(const a of i.alternates)if(a.interfaceClass==7||!ep)for(const e of a.endpoints)if(e.direction=='out'&&e.type=='bulk'&&!ep){ep=e.endpointNumber;ifn=i.interfaceNumber}
+if(ep==null)throw Error('No bulk OUT endpoint found');await d.claimInterface(ifn);PR={st:'connected',name:d.productName||'USB printer',type:'USB',dev:d,ep,msg:''};go('settings')}catch(e){PR.st='error';note('USB: '+e.message)}}
+async function disc(){try{if(PR.type=='USB')await PR.dev.close()}catch(e){}PR={st:'none',name:'',type:'',w:null,msg:'Disconnected.'};go('settings')}
+/* products */
+function products(){return`<h2>Products</h2><div class="card"><h3>Add / edit product</h3><div class="row"><input type="hidden" id="pid"><input id="pn" placeholder="Name"><input id="ps" placeholder="SKU / barcode"><input id="pc" placeholder="Category" list="cl"><datalist id="cl">${[...new Set(D.products.map(p=>p.cat))].map(c=>`<option>${esc(c)}</option>`).join('')}</datalist><input id="pb" type="number" placeholder="Buying price" min="0"><input id="psl" type="number" placeholder="Selling price" min="0"><input id="pr" type="number" placeholder="Reorder at" value="10"><select id="pt"><option value="1">Taxable</option><option value="0">Tax exempt</option></select><button class="b" onclick="saveP()">Save</button></div></div>
+<div class="card tw"><table><tr><th>Name</th><th>SKU</th><th>Category</th><th>Buy</th><th>Sell</th><th>Margin</th><th>Stock</th><th></th></tr>${D.products.map(p=>`<tr style="${p.archived?'opacity:.5':''}"><td>${esc(p.name)}</td><td>${esc(p.sku)}</td><td>${esc(p.cat)}</td><td>${fmt(p.buy)}</td><td>${fmt(p.sell)}</td><td>${fmt(p.sell-p.buy)} (${p.sell?Math.round((p.sell-p.buy)/p.sell*100):0}%)</td><td>${stk(p,BR)}</td><td><button class="b s" onclick="editP('${p.id}')">Edit</button> <button class="b s" onclick="arch('${p.id}')">${p.archived?'Restore':'Archive'}</button></td></tr>`).join('')}</table></div>`}
+function editP(id){const p=D.products.find(x=>x.id==id);pid.value=id;pn.value=p.name;ps.value=p.sku;pc.value=p.cat;pb.value=p.buy;psl.value=p.sell;pr.value=p.reorder;pt.value=p.tax;scrollTo(0,0)}
+function saveP(){if(!pn.value.trim()||!pc.value.trim()||pb.value===''||psl.value===''){alert('Name, category, buying and selling prices are required.');return}
+if(D.products.some(p=>p.sku&&p.sku==ps.value.trim()&&p.id!=pid.value)){alert('Duplicate SKU.');return}
+let p=D.products.find(x=>x.id==pid.value);if(!p){p={id:uid('p'),stock:{},archived:0};D.products.push(p)}
+Object.assign(p,{name:pn.value.trim(),sku:ps.value.trim(),cat:pc.value.trim(),buy:+pb.value,sell:+psl.value,reorder:+pr.value,tax:+pt.value});log('Saved product '+p.name);go('products')}
+function arch(id){const p=D.products.find(x=>x.id==id);p.archived=p.archived?0:1;log((p.archived?'Archived ':'Restored ')+p.name);go('products')}
+/* inventory */
+function inventory(){const b=bid();return`<h2>Inventory <span class="note">· ${BR=='all'?'all branches':esc(bname(b))}</span></h2><div class="card"><h3>Stock in / out / adjustment (${esc(bname(b))})</h3><div class="row"><select id="ip">${D.products.filter(p=>!p.archived).map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('')}</select><select id="it"><option>Stock in</option><option>Stock out</option><option>Adjustment</option></select><input id="iq" type="number" placeholder="Qty (adjustment: +/−)"><input id="iw" placeholder="Reason (required)"><button class="b" onclick="mv()">Record</button></div></div>
+<div class="card tw"><table><tr><th>Product</th>${D.branches.map(x=>`<th>${esc(x.name)}</th>`).join('')}<th>Status</th></tr>${D.products.filter(p=>!p.archived).map(p=>`<tr><td>${esc(p.name)}</td>${D.branches.map(x=>`<td>${p.stock[x.id]||0}</td>`).join('')}<td><span class="tag ${stk(p,BR)<=p.reorder?'r':''}">${stk(p,BR)<=p.reorder?'Low':'OK'}</span></td></tr>`).join('')}</table></div>
+<div class="card tw"><h3>Movement history</h3><table><tr><th>When</th><th>Product</th><th>Branch</th><th>Qty</th><th>Type</th><th>Reason</th><th>By</th></tr>${D.moves.filter(inBr).slice(0,40).map(m=>`<tr><td>${m.t}</td><td>${esc(m.p)}</td><td>${esc(bname(m.br))}</td><td>${m.q}</td><td>${m.type}</td><td>${esc(m.why)}</td><td>${esc(m.u)}</td></tr>`).join('')}</table></div>`}
+function mv(){const p=D.products.find(x=>x.id==ip.value),b=bid();let q=+iq.value;if(!q||!iw.value.trim()){alert('Quantity and reason are required.');return}
+if(it.value=='Stock out')q=-Math.abs(q);if(it.value=='Stock in')q=Math.abs(q);if((p.stock[b]||0)+q<0){alert('Would make stock negative.');return}
+p.stock[b]=(p.stock[b]||0)+q;D.moves.unshift({t:nowS(),p:p.name,br:b,q,type:it.value,why:iw.value.trim(),u:D.set.user});log(it.value+' '+q+' '+p.name);go('inventory')}
+/* expenses */
+let EQ='',EC='';const ECATS=['Supplies','Utilities','Rent','Operations','Marketing','Maintenance','Other'];
+function expenses(){const l=D.expenses.filter(x=>inBr(x)&&(!EC||x.cat==EC)&&(x.desc+x.ref).toLowerCase().includes(EQ.toLowerCase())),mo=today().slice(0,7),cs={};l.forEach(x=>cs[x.cat]=(cs[x.cat]||0)+x.amt);
+return`<h2>Expenses</h2><div class="card"><div class="row"><input id="xd" placeholder="Description"><input id="xa" type="number" min="0" placeholder="Amount"><select id="xc">${ECATS.map(c=>`<option>${c}</option>`).join('')}</select><input id="xt" type="date" value="${today()}"><select id="xp"><option>M-Pesa</option><option>Cash</option><option>Card</option><option>Bank</option></select><input id="xr" placeholder="Receipt / ref no."><input id="xn" placeholder="Notes"><button class="b" onclick="addE()">Add</button></div></div>
+<div class="grid"><div class="card stat"><b>${fmt(l.filter(x=>x.date==today()).reduce((a,x)=>a+x.amt,0))}</b><span>Today</span></div><div class="card stat"><b>${fmt(l.filter(x=>x.date.startsWith(mo)).reduce((a,x)=>a+x.amt,0))}</b><span>This month</span></div>${Object.entries(cs).map(e=>`<div class="card stat"><b>${fmt(e[1])}</b><span>${e[0]}</span></div>`).join('')}</div>
+<div class="card"><div class="row"><input placeholder="Search" value="${esc(EQ)}" oninput="EQ=this.value;go('expenses')"><select onchange="EC=this.value;go('expenses')"><option value="">All categories</option>${ECATS.map(c=>`<option ${c==EC?'selected':''}>${c}</option>`).join('')}</select><button class="b s" onclick="csv('expenses.csv',[['Date','Description','Amount','Category','Method','Branch','Ref','Notes'],...D.expenses.filter(inBr).map(x=>[x.date,x.desc,x.amt,x.cat,x.pay,bname(x.br),x.ref,x.note])])">Export CSV</button></div><div class="tw"><table><tr><th>Date</th><th>Description</th><th>Amount</th><th>Category</th><th>Method</th><th>Branch</th><th>Ref</th></tr>${l.map(x=>`<tr><td>${x.date}</td><td>${esc(x.desc)}</td><td>${fmt(x.amt)}</td><td>${x.cat}</td><td>${x.pay}</td><td>${esc(bname(x.br))}</td><td>${esc(x.ref)}</td></tr>`).join('')}</table></div></div>`}
+function addE(){if(!xd.value.trim()||!(+xa.value>0)||!xt.value){alert('Description, amount (> 0) and date are required.');return}
+if(xr.value.trim()&&D.expenses.some(e=>e.ref==xr.value.trim())){alert('Duplicate reference.');return}
+D.expenses.unshift({id:uid('e'),date:xt.value,desc:xd.value.trim(),amt:+xa.value,cat:xc.value,pay:xp.value,br:bid(),ref:xr.value.trim(),note:xn.value});log('Expense '+xd.value+' '+fmt(xa.value));go('expenses')}
+/* customers */
+function customers(){const q=(window.CQ||'').toLowerCase();return`<h2>Customers</h2><div class="card"><h3>Add customer</h3><div class="row"><input id="cn" placeholder="Name"><select id="ct"><option>Individual</option><option>Business</option><option>Government</option></select><input id="cp" placeholder="Phone"><input id="ce" placeholder="Email"><select id="cm">${['Due on receipt','Net 7','Net 14','Net 30','Net 45','Net 60','Net 90'].map(t=>`<option>${t}</option>`).join('')}</select><input id="cl2" type="number" placeholder="Credit limit" value="0"><button class="b" onclick="addC()">Add</button></div></div>
+<div class="card"><input placeholder="Search customers" oninput="CQ=this.value;go('customers')" value="${esc(window.CQ||'')}"><div class="tw"><table><tr><th>No.</th><th>Name</th><th>Type</th><th>Phone</th><th>Terms</th><th>Balance</th><th>Limit</th><th>Available</th><th></th></tr>${D.customers.filter(c=>(c.name+c.phone+c.email).toLowerCase().includes(q)).map(c=>`<tr><td>${c.no}</td><td>${esc(c.name)}</td><td>${c.type}</td><td>${esc(c.phone)}</td><td>${c.terms}</td><td><span class="tag ${c.bal>0?'r':''}">${fmt(c.bal)}</span></td><td>${fmt(c.limit)}</td><td>${fmt(c.limit-c.bal)}</td><td><button class="b s" onclick="payC('${c.id}')">Receive payment</button></td></tr>`).join('')}</table></div></div>
+<p class="note">Aging buckets, credit notes, write-offs and collection logs are not built in this version.</p>`}
+function addC(){const n=cn.value.trim();if(!n){alert('Name required.');return}
+const d=D.customers.find(c=>c.name.toLowerCase()==n.toLowerCase()||(cp.value&&c.phone==cp.value.trim())||(ce.value&&c.email==ce.value.trim()));if(d&&!confirm('Possible duplicate of '+d.name+'. Add anyway?'))return;
+D.customers.push({id:uid('c'),no:'CUS-'+String(D.customers.length+1).padStart(3,'0'),name:n,type:ct.value,phone:cp.value.trim(),email:ce.value.trim(),terms:cm.value,limit:+cl2.value||0,bal:0,status:'Active'});log('Added customer '+n);go('customers')}
+function payC(id){const c=D.customers.find(x=>x.id==id),a=+prompt('Amount received from '+c.name+' (balance '+fmt(c.bal)+')');if(!(a>0))return;if(a>c.bal){alert('Exceeds balance.');return}c.bal-=a;log('Payment '+fmt(a)+' from '+c.name);go('customers')}
+/* reports */
+function reports(){const[f,t]=[window.RF||today().slice(0,8)+'01',window.RT||today()],s=D.sales.filter(x=>inBr(x)&&x.date>=f&&x.date<=t),rev=s.reduce((a,x)=>a+x.total,0),gp=rev-s.reduce((a,x)=>a+x.cogs,0)-s.reduce((a,x)=>a+x.tax,0),ex=D.expenses.filter(x=>inBr(x)&&x.date>=f&&x.date<=t).reduce((a,x)=>a+x.amt,0),pm={},bb={};
+s.forEach(x=>{pm[x.method]=(pm[x.method]||0)+x.total});D.branches.forEach(b=>{const z=D.sales.filter(x=>x.br==b.id&&x.date>=f&&x.date<=t);bb[b.name]=z.reduce((a,x)=>a+x.total,0)});
+return`<h2>Reports</h2><div class="row"><input type="date" value="${f}" onchange="RF=this.value;go('reports')"><input type="date" value="${t}" onchange="RT=this.value;go('reports')"><button class="b s" onclick="csv('sales.csv',[['Receipt','Date','Branch','Customer','Method','Total','Paid','Due'],...s.map(x=>[x.no,x.date,bname(x.br),x.custName,x.method,x.total,x.paid,x.due])])">Export sales CSV</button></div>
+<div class="grid"><div class="card stat"><b>${fmt(rev)}</b><span>Sales</span></div><div class="card stat"><b>${s.length}</b><span>Orders</span></div><div class="card stat"><b>${fmt(s.length?rev/s.length:0)}</b><span>Avg order</span></div><div class="card stat"><b>${fmt(gp)}</b><span>Gross profit (ex VAT)</span></div><div class="card stat"><b>${fmt(ex)}</b><span>Expenses</span></div><div class="card stat"><b>${fmt(gp-ex)}</b><span>Net profit</span></div></div>
+<div class="two"><div class="card"><h3>Payment methods</h3>${Object.entries(pm).map(e=>`<div class="row">${e[0]}: <b>${fmt(e[1])}</b></div>`).join('')||'<p class="note">No data.</p>'}</div><div class="card"><h3>Branch performance</h3>${Object.entries(bb).map(e=>`<div class="row">${esc(e[0])}: <b>${fmt(e[1])}</b></div>`).join('')}</div></div>
+<div class="card"><h3>Customer balances</h3>${D.customers.filter(c=>c.bal>0).map(c=>`<div class="row">${esc(c.name)}: <b>${fmt(c.bal)}</b></div>`).join('')||'<p class="note">None.</p>'}</div>`}
+function csv(name,rows){const t=rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\n'),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/csv'}));a.download=name;a.click()}
+/* settings + import */
+function settings(){const s=D.set;return`<h2>Settings</h2><div class="card"><h3>Business</h3><div class="row"><input id="sn" value="${esc(s.name)}"><input id="stx" type="number" value="${s.tax}" style="width:80px"> % VAT<input id="stl" value="${esc(s.till)}" style="width:220px"><button class="b" onclick="saveS()">Save</button></div><p class="note">Currency KES, timezone Africa/Nairobi. Configure the VAT rate, till number and credit rules to match your business before going live.</p></div>
+<div class="card"><h3>Receipt printer</h3><p>Status: <span class="tag ${PR.st=='connected'?'':'y'}">${PR.st=='connected'?'Connected · '+esc(PR.name)+' · '+PR.type:PR.st=='error'?'Error':'Not connected'}</span></p><p id="pmsg" class="note">${esc(PR.msg)}</p>
+<div class="row"><button class="b" onclick="btConnect()">Connect Bluetooth</button><button class="b" onclick="usbConnect()">Connect USB</button><select onchange="D.set.paper=+this.value;save()"><option value="32" ${s.paper==32?'selected':''}>58 mm</option><option value="48" ${s.paper==48?'selected':''}>80 mm</option></select><button class="b s" onclick="testPrint()">Test print</button><button class="b s" onclick="disc()">Disconnect</button><label><input type="checkbox" ${s.auto?'checked':''} onchange="D.set.auto=this.checked;save()"> Auto-print after checkout</label></div>
+<p class="note">Requirements: Chrome or Edge, HTTPS, opened in its own tab (not an embedded frame). Bluetooth needs a BLE ESC/POS printer; Bluetooth Classic (SPP) printers and iOS browsers need a native print bridge app. USB needs WebUSB access; on Windows the printer may need a WinUSB driver. The app reports "accepted by printer" only when the write succeeds.</p></div>
+<div class="card"><h3>Branches</h3>${D.branches.map(b=>`<div class="row"><input id="bn_${b.id}" value="${esc(b.name)}" placeholder="Name"><input id="ba_${b.id}" value="${esc(b.addr||'')}" placeholder="Address"><input id="bp_${b.id}" value="${esc(b.phone||'')}" placeholder="Phone"><button class="b s" onclick="saveB('${b.id}')">Save</button></div>`).join('')}<div class="row"><input id="nbn" placeholder="New branch name"><input id="nba" placeholder="Address"><input id="nbp" placeholder="Phone"><button class="b" onclick="addB()">Add branch</button></div><p class="note">Branches can't be deleted, so sales and stock history stay intact. A new branch starts with zero stock.</p></div>
+<div class="card"><h3>Receipt logos</h3><p class="note">Each branch can have its own logo. Branches without one use the default. Logos are converted to black and white for thermal printing.</p>${[{id:'default',name:'Default (all branches)',logo:s.logo},...D.branches].map(b=>`<div class="row">${b.logo?`<img class="lg" style="margin:0;max-height:50px" src="${b.logo}" alt="">`:'<span class="tag y">No logo</span>'}<b>${esc(b.name)}</b><input type="file" accept="image/*" onchange="setLogo('${b.id}',this.files[0])">${b.logo?`<button class="b s" onclick="setLogo('${b.id}',null,1)">Remove</button>`:''}</div>`).join('')}</div>
+<div class="card"><h3>Import products (CSV)</h3><div class="row"><button class="b s" onclick="csv('products-template.csv',[['name','sku','category','buying_price','selling_price','taxable','opening_stock'],['Sample item','SKU-1','Drinks',50,120,1,20]])">Download template</button><input type="file" id="fi" accept=".csv" onchange="impPrev(this.files[0])"></div><div id="ip2"></div><p class="note">Excel files: save as CSV first (Excel import is not in this version).</p></div>
+<div class="card tw"><h3>Import history</h3><table><tr><th>When</th><th>File</th><th>User</th><th>Added</th><th>Skipped</th></tr>${D.imports.map(i=>`<tr><td>${i.t}</td><td>${esc(i.f)}</td><td>${esc(i.u)}</td><td>${i.ok}</td><td>${i.bad}</td></tr>`).join('')}</table></div>
+<div class="card tw"><h3>Audit trail</h3><table>${D.audit.slice(0,15).map(a=>`<tr><td>${a.t}</td><td>${esc(a.u)}</td><td>${esc(a.a)}</td></tr>`).join('')}</table></div>`}
+function saveB(id){const n=document.getElementById('bn_'+id).value.trim();if(!n){alert('Branch name is required.');return}
+if(D.branches.some(b=>b.id!=id&&b.name.toLowerCase()==n.toLowerCase())){alert('Another branch already uses that name.');return}
+const b=D.branches.find(x=>x.id==id);b.name=n;b.addr=document.getElementById('ba_'+id).value.trim();b.phone=document.getElementById('bp_'+id).value.trim();log('Updated branch '+n);go('settings')}
+function addB(){const n=nbn.value.trim();if(!n){alert('Branch name is required.');return}
+if(D.branches.some(b=>b.name.toLowerCase()==n.toLowerCase())){alert('A branch with that name already exists.');return}
+D.branches.push({id:uid('b'),name:n,addr:nba.value.trim(),phone:nbp.value.trim()});log('Added branch '+n);go('settings')}
+const logoOf=b=>(D.branches.find(x=>x.id==b)||{}).logo||D.set.logo||'';
+const logoImg=b=>{const l=logoOf(b);return l?`<img class="lg" src="${l}" alt="Logo">`:''};
+function setLogo(id,f,rm){const t=id=='default'?D.set:D.branches.find(b=>b.id==id);
+if(rm){delete t.logo;log('Removed logo: '+id);go('settings');return}
+if(!f)return;if(f.size>2e6){alert('Use an image under 2 MB.');return}
+const im=new Image(),u=URL.createObjectURL(f);im.onerror=()=>alert('Could not read that image.');
+im.onload=()=>{const s=Math.min(384/im.width,160/im.height,1),w=Math.max(8,Math.round(im.width*s)),h=Math.max(8,Math.round(im.height*s)),c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,w,h);x.drawImage(im,0,0,w,h);
+const d=x.getImageData(0,0,w,h),p=d.data;for(let i=0;i<p.length;i+=4){const v=(p[i]*.3+p[i+1]*.59+p[i+2]*.11)<140?0:255;p[i]=p[i+1]=p[i+2]=v;p[i+3]=255}x.putImageData(d,0,0);
+t.logo=c.toDataURL('image/png');URL.revokeObjectURL(u);log('Set receipt logo: '+id);go('settings')};im.src=u}
+async function logoBytes(b){const l=logoOf(b);if(!l)return[];const im=new Image();await new Promise((r,j)=>{im.onload=r;im.onerror=j;im.src=l});
+const max=D.set.paper==32?384:576,w=Math.min(im.width,max),h=Math.round(im.height*w/im.width),W=Math.ceil(w/8)*8,B=W/8,c=document.createElement('canvas');c.width=W;c.height=h;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,W,h);x.drawImage(im,0,0,w,h);
+const d=x.getImageData(0,0,W,h).data,o=new Uint8Array(B*h);for(let y=0;y<h;y++)for(let i=0;i<W;i++)if(d[(y*W+i)*4]<128)o[y*B+(i>>3)]|=0x80>>(i&7);
+return[0x1B,0x61,1,0x1D,0x76,0x30,0,B&255,B>>8,h&255,h>>8,...o,0x1B,0x61,0,0x0A]}
+function saveS(){D.set.name=sn.value;D.set.tax=+stx.value;D.set.till=stl.value;log('Settings updated');go('settings')}
+function parseCsv(t){const r=[];let row=[],c='',q=0;for(let i=0;i<t.length;i++){const ch=t[i];if(q){if(ch=='"'&&t[i+1]=='"'){c+='"';i++}else if(ch=='"')q=0;else c+=ch}else if(ch=='"')q=1;else if(ch==','){row.push(c);c=''}else if(ch=='\n'||ch=='\r'){if(ch=='\r'&&t[i+1]=='\n')i++;row.push(c);c='';if(row.some(x=>x))r.push(row);row=[]}else c+=ch}row.push(c);if(row.some(x=>x))r.push(row);return r}
+let IMP=null;
+async function impPrev(f){if(!f)return;const r=parseCsv(await f.text()),h=r[0].map(x=>x.trim().toLowerCase()),g=n=>h.indexOf(n),errs=[],ok=[];
+['name','category','buying_price','selling_price'].forEach(n=>{if(g(n)<0)errs.push('Missing column: '+n)});
+if(!errs.length)r.slice(1).forEach((x,i)=>{const o={name:x[g('name')]?.trim(),sku:(x[g('sku')]||'').trim(),cat:x[g('category')]?.trim(),buy:+x[g('buying_price')],sell:+x[g('selling_price')],tax:+(x[g('taxable')]||1),st:+(x[g('opening_stock')]||0)};let e='';
+if(!o.name||!o.cat)e='name/category required';else if(isNaN(o.buy)||isNaN(o.sell)||o.buy<0||o.sell<0)e='invalid price';else if(o.sku&&D.products.some(p=>p.sku==o.sku))e='SKU already exists';else if(ok.some(p=>p.sku&&p.sku==o.sku))e='duplicate SKU in file';
+e?errs.push('Row '+(i+2)+': '+e):ok.push(o)});
+IMP={f:f.name,ok,bad:errs.length};ip2.innerHTML=`<p><b>${ok.length}</b> valid rows to import into <b>${esc(bname(bid()))}</b>, <b>${errs.length}</b> issues.</p>${errs.length?`<pre class="rc">${esc(errs.join('\n'))}</pre><button class="b s" onclick="csv('import-errors.csv',[['Issue'],...IMP.errs.map(e=>[e])])">Download error report</button> `:''}${ok.length?'<button class="b" onclick="impGo()">Confirm import</button>':''}`;IMP.errs=errs}
+function impGo(){const b=bid();IMP.ok.forEach(o=>{D.products.push({id:uid('p'),name:o.name,sku:o.sku,cat:o.cat,buy:o.buy,sell:o.sell,tax:o.tax,reorder:10,archived:0,stock:{[b]:o.st}});if(o.st)D.moves.unshift({t:nowS(),p:o.name,br:b,q:o.st,type:'Opening stock',why:'Import '+IMP.f,u:D.set.user})});
+D.imports.unshift({t:nowS(),f:IMP.f,u:D.set.user,ok:IMP.ok.length,bad:IMP.bad});log('Imported '+IMP.ok.length+' products from '+IMP.f);IMP=null;go('settings')}
+go('dashboard');
+</script></body></html>
